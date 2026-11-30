@@ -1,0 +1,19 @@
+# Python virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Chroma vector database
+chatbot-backend/chrome_langchain_db/
+
+# Environment variables and secrets
+.env
+
+# IDE
+.vscode/
+
+# Logs
+*.log

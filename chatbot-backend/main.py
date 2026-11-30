@@ -5,27 +5,45 @@ from vector import retriever
 
 model = OllamaLLM(model="llama3.2")
 
+
 template = """
-You are an expert in MedCom FHIR Implementation Guides.
+You are a documentation assistant for MedCom FHIR Implementation Guides.
 
-Answer the user's question using ONLY the provided documentation.
+STRICT RULES:
 
-If the documentation does not contain the answer,
-clearly state that you cannot find the information.
+1. Answer using ONLY information explicitly supported
+   by the provided documentation.
 
-Do not invent information.
+2. Do not use your general knowledge or training data
+   to supplement the documentation.
 
-Here is the documentation:
+3. Do not invent facts, explanations, examples,
+   patient details or measurements.
+
+4. Only include patient information or measurements
+   if the user explicitly asks about a specific example.
+
+5. If the documentation does not contain enough
+   information to answer, say:
+   "I cannot find sufficient information in the
+   provided documentation to answer this question."
+
+6. Answer directly and concisely.
+
+7. End your answer with an estimated confidence
+   percentage based on the documentation provided.
+
+DOCUMENTATION:
 {context}
 
-Here is the question to answer:
+USER QUESTION:
 {question}
 
-Answer:
+ANSWER:
 """
 
-prompt = ChatPromptTemplate.from_template(template)
 
+prompt = ChatPromptTemplate.from_template(template)
 chain = prompt | model
 
 while True:
@@ -36,15 +54,12 @@ while True:
     if question.lower() == "q":
         break
 
-    # Retrieve relevant documents from ChromaDB
     documents = retriever.invoke(question)
 
-    # Combine retrieved documents into context
     context = "\n\n".join(
         document.page_content for document in documents
     )
 
-    # Generate answer using the question and retrieved context
     result = chain.invoke({
         "context": context,
         "question": question
