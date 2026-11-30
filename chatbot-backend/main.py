@@ -2,6 +2,10 @@
 from langchain_ollama.llms import OllamaLLM
 from langchain_core.prompts import ChatPromptTemplate
 from vector import retriever
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+app = FastAPI()
 
 model = OllamaLLM(model="llama3.2")
 
@@ -42,28 +46,22 @@ USER QUESTION:
 ANSWER:
 """
 
-
 prompt = ChatPromptTemplate.from_template(template)
 chain = prompt | model
 
-while True:
-    print("\n\n---------------")
+class ChatRequest(BaseModel):
+    question: str
 
-    question = input("Ask your question (q to quit): ")
-
-    if question.lower() == "q":
-        break
-
+@app.post("/chat")
+def chat(request: ChatRequest):
+    question = request.question
     documents = retriever.invoke(question)
-
     context = "\n\n".join(
         document.page_content for document in documents
     )
-
     result = chain.invoke({
         "context": context,
         "question": question
     })
+    return {"answer": result}
 
-    print("\nAnswer:")
-    print(result)
