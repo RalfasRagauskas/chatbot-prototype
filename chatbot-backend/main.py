@@ -3,9 +3,17 @@ from langchain_ollama.llms import OllamaLLM
 from langchain_core.prompts import ChatPromptTemplate
 from vector import retriever
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware 
 from pydantic import BaseModel
 
 app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 model = OllamaLLM(model="llama3.2")
 
@@ -56,6 +64,11 @@ class ChatRequest(BaseModel):
 def chat(request: ChatRequest):
     question = request.question
     documents = retriever.invoke(question)
+
+    for doc in documents:
+      print("\n--- DOCUMENT ---")
+      print(doc.page_content[:500])
+    
     context = "\n\n".join(
         document.page_content for document in documents
     )

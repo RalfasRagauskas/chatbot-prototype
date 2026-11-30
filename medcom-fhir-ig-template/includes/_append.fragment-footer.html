@@ -5,8 +5,26 @@
 <script>
   ChatWidget.init({
     title: "MedCom assistent",
-    onMessage: function (text, chat) {
-      chat.respond("Backend er ikke forbundet endnu.");
+
+    onMessage: async function (text, chat) {
+      chat.showTyping();
+
+      try {
+        const response = await fetch("http://localhost:8000/chat", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ question: text })
+        });
+        const data = await response.json();
+        chat.respond(data.answer);
+
+      } catch (error) {
+        chat.respond("Der opstod en fejl: " + error.message);
+      } finally {
+        chat.hideTyping();
+      }
     }
   });
 </script>
