@@ -1,11 +1,14 @@
+import os
+import re
 from langchain_ollama import OllamaEmbeddings
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
-import os 
-import pandas as pd
 
+# Read crawled MedCom documentation
 with open("medcom_fhir_ig.txt", "r", encoding="utf-8") as file:
     text = file.read()
+
+# Initialize embedding model
 embeddings = OllamaEmbeddings(model="mxbai-embed-large")
 
 db_location = "./chrome_langchain_db"
@@ -21,15 +24,44 @@ if add_documents:
     documents = []
     ids = []
 
-    for i, chunk in enumerate(text.split("\n\n")):
-        document = Document(
-            page_content=chunk,
-            id=str(i)
-        )
-        ids.append(str(i))
-        documents.append(document)
+    # Split documentation whenever a new URL begins
+    chunks = re.split(r"(?m)(?=^URL:\s*)", text)
 
-    vector_store.add_documents(documents=documents, ids=ids)
+    for i, chunk in enumerate(chunks):
+        if not chunk.strip():
+            continue
+
+        # Extract URL
+        url_match = re.search(r"(?m)^URL:\s*(.+)$", chunk)
+        url = url_match.group(1).strip() if url_match else ""
+
+        # Extract title
+        title_match = re.search(r"(?m)^Titel:\s*(.+)$", chunk)
+        title = title_match.group(1).strip() if title_match else "Unknown title"
+
+        # Remove URL and title from the actual content
+        content = re.sub(r"(?m)^URL:.*\n?", "", chunk)
+        content = re.sub(r"(?m)^Titel:.*\n?", "", content)
+        content = content.strip()
+
+        if not content:
+            continue
+
+        document = Document(
+            page_content=content,
+            metadata={
+                "url": url,
+                "title": title
+            }
+        )
+
+        documents.append(document)
+        ids.append(str(i))
+
+    vector_store.add_documents(
+        documents=documents,
+        ids=ids
+    )
 
 retriever = vector_store.as_retriever(
     search_kwargs={"k": 5}
