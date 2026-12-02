@@ -65,16 +65,29 @@ def chat(request: ChatRequest):
     question = request.question
     documents = retriever.invoke(question)
 
-    for doc in documents:
-      print("\n--- DOCUMENT ---")
-      print(doc.page_content[:500])
-    
+    # 1. Saml dokumentation
     context = "\n\n".join(
         document.page_content for document in documents
     )
+
+    # 2. Hent kildernes titel og URL
+    sources = [
+        {
+            "title": doc.metadata.get("title", "Unknown title"),
+            "url": doc.metadata.get("url", "")
+        }
+        for doc in documents
+    ]
+
+    # 3. Generer AI-svar
     result = chain.invoke({
         "context": context,
         "question": question
     })
-    return {"answer": result}
+
+    # 4. Returner svar og kilder
+    return {
+        "answer": result,
+        "sources": sources
+    }
 
