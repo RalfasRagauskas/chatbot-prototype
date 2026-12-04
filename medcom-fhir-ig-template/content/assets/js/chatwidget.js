@@ -183,8 +183,8 @@
     if (typeof this.options.onMessage === "function") {
       var self = this;
       this.options.onMessage(text, {
-        respond: function (reply) {
-          self.addMessage("bot", reply);
+        respond: function (reply, sources) {
+          self.addMessage("bot", reply, sources);
         },
         showTyping: function () {
           self.showTyping();
@@ -197,21 +197,71 @@
     }
   };
 
-  ChatWidgetInstance.prototype.addMessage = function (role, text) {
+  
+ChatWidgetInstance.prototype.addMessage = function (role, text, sources) {
     var msg = el(
       '<div class="cw-msg cw-msg-' +
         (role === "user" ? "user" : "bot") +
         '"><div class="cw-bubble"></div></div>'
     );
+
     msg.querySelector(".cw-bubble").textContent = text;
+
+    // Add clickable source links below bot responses
+    if (role === "bot" && Array.isArray(sources) && sources.length > 0) {
+      var sourceContainer = document.createElement("div");
+      sourceContainer.className = "cw-sources";
+
+      var heading = document.createElement("div");
+      heading.className = "cw-sources-title";
+      heading.textContent = "Sources";
+
+      sourceContainer.appendChild(heading);
+
+      sources.forEach(function (source) {
+        if (!source.url) return;
+
+        try {
+          var url = new URL(source.url);
+
+          if (url.protocol !== "https:" && url.protocol !== "http:") {
+            return;
+          }
+
+          var link = document.createElement("a");
+          link.className = "cw-source-link";
+          link.href = url.href;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = source.title || "Documentation";
+
+          sourceContainer.appendChild(link);
+        } catch (error) {
+          // Ignore invalid URLs
+        }
+      });
+
+      if (sourceContainer.querySelector("a")) {
+        msg.appendChild(sourceContainer);
+      }
+    }
+
     this.messagesEl.appendChild(msg);
     this.messagesEl.scrollTop = this.messagesEl.scrollHeight;
 
     this.root.dispatchEvent(
-      new CustomEvent("cw:response", { detail: { role: role, text: text } })
+      new CustomEvent("cw:response", {
+        detail: {
+          role: role,
+          text: text,
+          sources: sources || []
+        }
+      })
     );
+
     return msg;
-  };
+};
+
 
   ChatWidgetInstance.prototype.showTyping = function () {
     this.typingEl.hidden = false;

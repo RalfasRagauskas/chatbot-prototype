@@ -411,3 +411,28 @@
     height: calc(100vh - 100px);
   }
 }
+
+
+
+.cw-sources {
+    margin-top: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+}
+
+.cw-sources-title {
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+.cw-source-link {
+    display: block;
+    margin-top: 5px;
+    color: var(--cw-primary);
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+}
+
+.cw-source-link:hover {
+    opacity: 0.75;
+}
