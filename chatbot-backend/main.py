@@ -1,12 +1,13 @@
 
 from langchain_ollama.llms import OllamaLLM
 from langchain_core.prompts import ChatPromptTemplate
-from vector import retriever
+from meilisearch_client import search_documents
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware 
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 app = FastAPI()
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -16,7 +17,6 @@ app.add_middleware(
 )
 
 model = OllamaLLM(model="llama3.2")
-
 
 template = """
 You are a documentation assistant for MedCom FHIR Implementation Guides.
@@ -57,37 +57,41 @@ ANSWER:
 prompt = ChatPromptTemplate.from_template(template)
 chain = prompt | model
 
+
 class ChatRequest(BaseModel):
     question: str
+
 
 @app.post("/chat")
 def chat(request: ChatRequest):
     question = request.question
-    documents = retriever.invoke(question)
 
-    # 1. Saml dokumentation
+    # 1. Retrieve dokumentation fra Meilisearch
+    documents = search_documents(question, limit=5)
+
+    # 2. Saml dokumentation til LLM
     context = "\n\n".join(
-        document.page_content for document in documents
+        document.get("body", "")
+        for document in documents
     )
 
-    # 2. Hent kildernes titel og URL
+    # 3. Hent kildernes titel og URL
     sources = [
         {
-            "title": doc.metadata.get("title", "Unknown title"),
-            "url": doc.metadata.get("url", "")
+            "title": document.get("title", "Unknown title"),
+            "url": document.get("url", "")
         }
-        for doc in documents
+        for document in documents
     ]
 
-    # 3. Generer AI-svar
+    # 4. Generer AI-svar
     result = chain.invoke({
         "context": context,
         "question": question
     })
 
-    # 4. Returner svar og kilder
+    # 5. Returner svar og kilder
     return {
         "answer": result,
         "sources": sources
     }
-
