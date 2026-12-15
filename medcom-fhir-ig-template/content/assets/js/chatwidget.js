@@ -126,6 +126,41 @@
     this.root = root;
     this.launcher = root.querySelector(".cw-launcher");
     this.panel = root.querySelector(".cw-panel");
+
+    var self = this;
+
+    // Resize handle on the left side of the chat panel
+var resizeHandle = document.createElement("div");
+resizeHandle.className = "cw-resize-handle";
+this.panel.appendChild(resizeHandle);
+
+var startX, startWidth;
+
+resizeHandle.addEventListener("mousedown", function (e) {
+  e.preventDefault();
+
+  startX = e.clientX;
+  startWidth = self.panel.offsetWidth;
+
+  function resize(e) {
+    var newWidth = Math.max(
+      360,
+      Math.min(window.innerWidth * 0.8, startWidth + startX - e.clientX)
+    );
+
+    self.panel.style.width = newWidth + "px";
+  }
+
+  function stopResize() {
+    document.removeEventListener("mousemove", resize);
+    document.removeEventListener("mouseup", stopResize);
+  }
+
+  document.addEventListener("mousemove", resize);
+  document.addEventListener("mouseup", stopResize);
+});
+
+
     this.messagesEl = root.querySelector(".cw-messages");
     this.typingEl = root.querySelector(".cw-typing");
     this.form = root.querySelector(".cw-input-row");

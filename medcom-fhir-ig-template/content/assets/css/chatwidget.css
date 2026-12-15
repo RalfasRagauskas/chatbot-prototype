@@ -449,3 +449,17 @@
   background: var(--cw-surface);
   text-decoration: underline;
 }
+
+.cw-resize-handle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  cursor: ew-resize;
+  z-index: 100;
+}
+
+.cw-resize-handle:hover {
+  background: rgba(40, 124, 85, 0.2);
+}
