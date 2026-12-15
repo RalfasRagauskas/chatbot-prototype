@@ -1,6 +1,6 @@
-langchain 
-langchain-ollama 
-langchain-chroma
-pandas
+langchain
+langchain-ollama
 fastapi
 uvicorn
+meilisearch
+python-dotenv
